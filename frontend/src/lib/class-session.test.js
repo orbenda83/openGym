@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildClassSession, appendClassSession, isClassSession, editClassSession, deleteClassSession } from './class-session.js'
-import { mergeStates, stampChange } from './sync-merge.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 
 const now = new Date('2026-10-25T15:00:00').getTime()
 const input = { date: '2026-10-24', durationMin: 50, attended: true, notes: '  Different instructor  ' }

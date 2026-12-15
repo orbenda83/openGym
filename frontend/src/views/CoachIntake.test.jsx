@@ -422,13 +422,51 @@ describe('CoachIntake — the answers themselves', () => {
     expect(mocks.S.coach.profile).toMatchObject({ daysPerWeek: 5, preferredDays: [0, 1, 5] })
   })
 
+  // #1988: the chips sliced the full name to two characters, so every Chinese day read 星期.
+  it('names each weekday chip with its own short name in the app’s language, the full name for screen readers', async () => {
+    mount(); walkTo('Schedule')
+    await setLang('zh')
+    try {
+      mount()
+      const chips = all('.ob-wd')
+      expect(chips.map(b => b.textContent)).toEqual(['一', '二', '三', '四', '五', '六', '日'])
+      expect(new Set(chips.map(b => b.getAttribute('aria-label'))).size).toBe(7)
+    } finally { await setLang('en') }
+  })
+
+  // #620: Mon/Wed/Fri is the pre-selection for three. Left standing under a count of four, it
+  // saved a profile asking for four days that preferred three nobody had picked.
+  it('the pre-selected days follow the count while nobody has picked their own', () => {
+    mount(); walkTo('Schedule')
+    const wd = () => all('.ob-wd').filter(b => b.classList.contains('on')).map(b => b.textContent)
+    tap('.ob-day', '4')
+    expect(wd()).toEqual(['Mo', 'Tu', 'Th', 'Fr'])
+    tap('.ob-day', '2')
+    expect(wd()).toEqual(['Mo', 'Th'])
+    tap('.ob-day', '4')
+    walkTo('Almost there')
+    cont()
+    expect(mocks.S.coach.profile).toMatchObject({ daysPerWeek: 4, preferredDays: [1, 2, 4, 5] })
+  })
+
+  it('days picked by hand stay put when the count changes, even fewer than the count', () => {
+    mount(); walkTo('Schedule')
+    const wd = () => all('.ob-wd').filter(b => b.classList.contains('on')).map(b => b.textContent)
+    tap('.ob-wd', 'Fr')
+    tap('.ob-day', '4')
+    expect(wd()).toEqual(['Mo', 'We'])
+    walkTo('Almost there')
+    cont()
+    expect(mocks.S.coach.profile).toMatchObject({ daysPerWeek: 4, preferredDays: [1, 3] })
+  })
+
   it('equipment chips toggle and reach the profile', () => {
     mount(); walkTo('Equipment')
     const chips = all('.ob-chips .chip')
     expect(chips.length).toBeGreaterThan(2)
     act(() => chips[0].click()); act(() => chips[2].click()); act(() => chips[0].click())
     walkTo('Almost there'); cont()
-    expect(mocks.S.coach.profile.equipment).toEqual([chips[2].textContent])
+    expect(mocks.S.coach.profile.equipment).toEqual([chips[2].textContent.toLowerCase()])
   })
 
   it('the quick length chips and the two wheels write the same field', () => {
@@ -442,6 +480,12 @@ describe('CoachIntake — the answers themselves', () => {
     expect(host.querySelector('.ob-quick .chip.on')).toBe(null)
     walkTo('Almost there'); cont()
     expect(mocks.S.coach.profile.sessionMin).toBe(150)
+  })
+
+  // Full QA 146: the chips are capitalised by default (.chip), so they read "30 Min" in English.
+  it('keeps the unit of the quick length chips in lower case', () => {
+    mount(); walkTo('Session length')
+    for (const chip of all('.ob-quick .chip')) expect(chip.className).toContain('nocap')
   })
 
   it('the free-text screens land in the profile as typed', () => {
@@ -551,6 +595,13 @@ describe('CoachIntake — the editor behind ?edit=1', () => {
     expect(host.querySelector('.ob-field textarea').value).toBe('bad knee')
     walkTo('Almost there')
     expect(footBtn().textContent).toContain('Save')
+  })
+
+  it('keeps the saved weekdays when the count changes', () => {
+    editing(PROFILE)
+    mount(); walkTo('Schedule')
+    tap('.ob-day', '3')
+    expect(all('.ob-wd').filter(b => b.classList.contains('on')).map(b => b.textContent)).toEqual(['Tu', 'Th'])
   })
 
   it('skips consent even when none was ever given — the editor is not a second opt-in', () => {

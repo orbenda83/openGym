@@ -12,7 +12,7 @@ import { closeOpenRow } from '../lib/use-swipe-row.js'
 // copies it. These cover the store paths the swipe, the set menu and the Undo share, the guards
 // (last set, timers), and the gesture on a real rendered row.
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -59,17 +59,16 @@ function swipe(target, x0, x1, { dy = 0, pointerType = 'touch', clickAfter = tru
   if (clickAfter) click(target)
 }
 
-let animationSpy
+const fakeAnimate = () => vi.spyOn(Element.prototype, 'animate').mockImplementation(() => {
+  const animation = { onfinish: null, cancel() { clearTimeout(timer) } }
+  const timer = setTimeout(() => animation.onfinish?.(), 250)
+  return animation
+})
+
 beforeEach(() => {
-  // Happy DOM 21 now implements Web Animations. Complete its presentation step using the
-  // suite's fake clock so these interaction tests do not depend on a rendering timeline.
-  animationSpy = vi.spyOn(HTMLElement.prototype, 'animate').mockImplementation((_frames, options) => {
-    const animation = { onfinish: null, cancel: () => clearTimeout(timer) }
-    const timer = setTimeout(() => animation.onfinish?.(), options.duration)
-    return animation
-  })
   _resetHintQuiet()
   vi.useFakeTimers()
+  fakeAnimate()
   localStorage.clear()
   document.documentElement.dir = 'ltr'
   useUI.getState().stopRest()
@@ -87,8 +86,8 @@ afterEach(() => {
   useUI.getState().stopRest()
   useUI.getState().stopWork()
   vi.clearAllTimers()
-  animationSpy.mockRestore()
   vi.useRealTimers()
+  vi.mocked(Element.prototype.animate).mockRestore?.()
   document.documentElement.dir = 'ltr'
 })
 
@@ -183,7 +182,7 @@ describe('a hold running while rows move', () => {
   it('writes what it held to its own row after a set above it was copied or removed', () => {
     setActive([timed([30, 40, 50])])
     render()
-    const play = () => [...container.querySelectorAll('button[aria-label="Start set"]')]
+    const play = () => [...container.querySelectorAll('button[aria-label*=": Start set"]')]
     act(() => play()[2].click())             // hold on the 50 s row
     expect(useUI.getState().work).not.toBeNull()
     act(() => { copyActiveSet(0, 0) })       // rows: 30 30 40 50, the hold's row is now 3
@@ -198,7 +197,7 @@ describe('a hold running while rows move', () => {
   it('stops when its own row is removed, and logs nothing anywhere', () => {
     setActive([timed([30, 40])])
     render()
-    act(() => [...container.querySelectorAll('button[aria-label="Start set"]')][1].click())
+    act(() => [...container.querySelectorAll('button[aria-label*=": Start set"]')][1].click())
     act(() => { deleteActiveSet(0, 1) })
     expect(useUI.getState().work).toBeNull()
     expect(toast()).toBe('Set 2 gone. Its timer stopped too.')
@@ -209,7 +208,7 @@ describe('a hold running while rows move', () => {
   it('moves the saved owner along too, so a reload brings the hold back to its own row', () => {
     setActive([timed([30, 40, 50])])
     render()
-    act(() => [...container.querySelectorAll('button[aria-label="Start set"]')][2].click())
+    act(() => [...container.querySelectorAll('button[aria-label*=": Start set"]')][2].click())
     expect(useUI.getState().work.owner).toMatchObject({ idx: 0, i: 2 })
     act(() => { copyActiveSet(0, 0) })
     expect(useUI.getState().work.owner).toMatchObject({ idx: 0, i: 3 })
@@ -246,7 +245,7 @@ describe('the swipe on a rendered set row', () => {
   let widthSpy
   beforeEach(() => { widthSpy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360) })
   afterEach(() => widthSpy.mockRestore())
-  const repsPlus = k => swrows()[k].querySelectorAll('button[aria-label="Increase"]')[1]
+  const repsPlus = k => swrows()[k].querySelectorAll('button[aria-label*=": Increase"]')[1]
 
   it('wraps every set row when on, and none when off', () => {
     setActive([entry('1001', [row(80), row(80)])])

@@ -2,13 +2,13 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { defaultConfig, modeOf, workoutVolume } from './lib/history.js'
-import { EXIDX } from './lib/exercises.js'
+import { defaultConfig, modeOf, workoutVolume } from './lib/history.ts'
+import { EXIDX } from './lib/exercises.ts'
 import { routineFromSession } from './lib/session-routines.js'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exerciseDetailSheet, exConfigSheet } from './sheets.jsx'
-import { _setLangState } from './lib/i18n-core.js'
+import { _setLangState } from './lib/i18n-core.ts'
 
 let root, host
 beforeEach(() => {

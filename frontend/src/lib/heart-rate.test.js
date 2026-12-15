@@ -6,9 +6,9 @@
 // so a sync keeps the change.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeHr, hrLabel } from './heart-rate.js'
-import { buildCompletedWorkout } from './finish-workout.js'
-import { mergeStates } from './sync-merge.js'
-import { patchSetIn } from './watch-sync.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { mergeStates } from './sync-merge.ts'
+import { patchSetIn } from './watch-sync.ts'
 
 const workout = (id, sets, extra = {}) => ({ id, d: '2026-10-10', name: 'Push', start: 1000, end: 4000, entries: [{ id: '0025', target: { sets: sets.length, reps: 8 }, sets }], ...extra })
 const plainSets = () => [{ w: 60, r: 8, done: true, at: 2000 }, { w: 60, r: 7, done: true, at: 3000 }]
@@ -110,5 +110,17 @@ describe('the store: load, save, backup', () => {
     useStore.getState().update(s => { s.workouts = [] })
     useStore.getState().importBackup(backup)
     expect(useStore.getState().S.workouts[0].entries[0].sets).toEqual(hrSets())
+  })
+})
+
+// "Your last session" carries only the warm-ups you set up (#525), on the watch as on the phone.
+describe('a warm-up changed from the watch', () => {
+  const warm = () => ({ w: 30, r: 5, done: false, phase: 'warmup', warmup: true })
+  it('is marked as set by hand when its numbers change, not when it is only ticked', () => {
+    const s = { active: { id: 'a1', entries: [{ id: '0025', sets: [warm(), warm(), { w: 60, r: 5, done: false }] }] }, workouts: [] }
+    patchSetIn(s, { wid: 'a1', exId: '0025', entryIdx: 0, setIdx: 0 }, { w: 30, r: 5, done: true }, null)
+    patchSetIn(s, { wid: 'a1', exId: '0025', entryIdx: 0, setIdx: 1 }, { w: 30, r: 8, done: true }, null)
+    patchSetIn(s, { wid: 'a1', exId: '0025', entryIdx: 0, setIdx: 2 }, { w: 65, r: 5, done: true }, null)
+    expect(s.active.entries[0].sets.map(x => x.edited)).toEqual([undefined, true, undefined])
   })
 })

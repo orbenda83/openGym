@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.jsx'
 import { DEF, useStore } from '../store/useStore.js'
-import { POLICY_DESC } from '../lib/progression.js'
+import { POLICY_DESC } from '../lib/progression.ts'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 vi.mock('../sheets.jsx', () => ({ glyphPicker: vi.fn(), exercisePicker: vi.fn(), exConfigSheet: vi.fn(), confirmSheet: vi.fn() }))
@@ -96,13 +96,13 @@ describe('routine essentials before advanced options (#46)', () => {
 
   it('provides 44px move and link controls that still reorder exercises', () => {
     renderRoutine({ ex: [{ id: '0025', sets: 3, reps: 8 }, { id: '0001', sets: 3, reps: 8 }] })
-    const buttons = [...container.querySelectorAll('button')].filter(button => ['Move up', 'Move down'].includes(button.getAttribute('aria-label')) || button.title === 'Superset with exercise above')
+    const buttons = [...container.querySelectorAll('button.re-up, button.re-down, button[title="Superset with exercise above"]')]
     expect(buttons).toHaveLength(5)
     for (const button of buttons) {
       expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(44)
       expect(parseFloat(button.style.height)).toBeGreaterThanOrEqual(44)
     }
-    act(() => buttons.find(button => button.getAttribute('aria-label') === 'Move down' && !button.disabled).click())
+    act(() => container.querySelector('button.re-down:not(:disabled)').click())
     expect(useStore.getState().S.routines[0].ex.map(ex => ex.id)).toEqual(['0001', '0025'])
   })
 })

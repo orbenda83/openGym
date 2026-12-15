@@ -4,7 +4,7 @@ import { useUI } from '../store/useUI.js'
 import { Button, Row, TextArea, TextField, Switch } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { t } from '../lib/i18n.js'
-import { todayISO, fmtDate, fmtDur } from '../lib/format.js'
+import { todayISO, fmtDate, fmtDur } from '../lib/format.ts'
 import { appendClassSession, editClassSession, deleteClassSession, CLASS_NOTE_MAX } from '../lib/class-session.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 

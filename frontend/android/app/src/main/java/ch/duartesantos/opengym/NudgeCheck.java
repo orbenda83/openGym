@@ -24,6 +24,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -38,35 +39,52 @@ final class NudgeCheck {
     static final int JOB_ID = 46_201;
     private static final String PREFS = "opengym_nudge_check";
     private static final String KEY_ALIAS = "opengym-nudge-check";
-    private static final long MINUTE = 60_000L;
+    static final long MINUTE = 60_000L;
+    static final long RETRY_DELAY_MS = 10 * MINUTE;
 
     private NudgeCheck() {}
 
     // ---------------------------------------------------------------- what is kept
 
     static boolean save(Context ctx, JSONObject config) {
-        try {
-            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.ENCRYPT_MODE, key());
-            byte[] sealed = c.doFinal(config.toString().getBytes(StandardCharsets.UTF_8));
-            prefs(ctx).edit()
-                    .putString("iv", Base64.encodeToString(c.getIV(), Base64.NO_WRAP))
-                    .putString("config", Base64.encodeToString(sealed, Base64.NO_WRAP))
-                    .apply();
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        String[] sealed = seal(config.toString());
+        if (sealed == null) return false;
+        prefs(ctx).edit().putString("iv", sealed[0]).putString("config", sealed[1]).apply();
+        return true;
     }
 
     static JSONObject load(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        String plain = open(p.getString("iv", null), p.getString("config", null));
         try {
-            SharedPreferences p = prefs(ctx);
-            String iv = p.getString("iv", null), sealed = p.getString("config", null);
-            if (iv == null || sealed == null) return null;
+            return plain == null ? null : new JSONObject(plain);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * `plain` encrypted with this app's Keystore key, as { iv, sealed } in Base64, or null. Also
+     * keeps the gym reminder's copy of the server and its headers (GymReminder.saveServer).
+     */
+    static String[] seal(String plain) {
+        try {
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, key());
+            byte[] sealed = c.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+            return new String[] { Base64.encodeToString(c.getIV(), Base64.NO_WRAP), Base64.encodeToString(sealed, Base64.NO_WRAP) };
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** The other way round; null when either part is missing or does not open. */
+    static String open(String iv, String sealed) {
+        if (iv == null || sealed == null) return null;
+        try {
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
             c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
-            return new JSONObject(new String(c.doFinal(Base64.decode(sealed, Base64.NO_WRAP)), StandardCharsets.UTF_8));
+            return new String(c.doFinal(Base64.decode(sealed, Base64.NO_WRAP)), StandardCharsets.UTF_8);
         } catch (Exception e) {
             return null;
         }
@@ -99,7 +117,7 @@ final class NudgeCheck {
     /** The days still ahead, soonest first. */
     static List<JSONObject> upcoming(JSONObject config, long now) {
         List<JSONObject> out = new ArrayList<>();
-        JSONArray entries = config.optJSONArray("entries");
+        JSONArray entries = config == null ? null : config.optJSONArray("entries");
         if (entries == null) return out;
         for (int i = 0; i < entries.length(); i++) {
             JSONObject e = entries.optJSONObject(i);
@@ -107,6 +125,44 @@ final class NudgeCheck {
         }
         Collections.sort(out, (a, b) -> Long.compare(a.optLong("at"), b.optLong("at")));
         return out;
+    }
+
+    /** Whether this entry was already answered inside the 30-minute window before its reminder. */
+    static boolean checkedInWindow(JSONObject entry) {
+        if (entry == null) return false;
+        long checkedAt = entry.optLong("checkedAt", 0L);
+        return checkedAt > 0 && checkedAt >= entry.optLong("at") - 30 * MINUTE;
+    }
+
+    /** Records a server check on an unsettled entry: skip the window on answer, back off on error. */
+    static void recordCheck(JSONObject entry, boolean answered, long now) {
+        if (entry == null) return;
+        try {
+            if (answered) {
+                entry.put("checkedAt", now);
+                entry.remove("retryAt");
+            } else {
+                entry.put("retryAt", now + RETRY_DELAY_MS);
+            }
+        } catch (JSONException ignored) {}
+    }
+
+    /**
+     * Latency bounds `{ fromMs, untilMs }` for the next background check, or null when nothing
+     * upcoming needs one yet.
+     */
+    static long[] nextWindow(JSONObject config, long now) {
+        for (JSONObject e : upcoming(config, now)) {
+            if (checkedInWindow(e)) continue;
+            long at = e.optLong("at");
+            long retryAt = e.optLong("retryAt", 0L);
+            if (retryAt > 0 && retryAt >= at - 2 * MINUTE) continue;
+            long earliest = Math.max(at - 30 * MINUTE, retryAt);
+            long from = Math.max(0, earliest - now);
+            long until = Math.max(from + MINUTE, at - 2 * MINUTE - now);
+            return new long[] { from, until };
+        }
+        return null;
     }
 
     /**
@@ -117,16 +173,12 @@ final class NudgeCheck {
         JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
         js.cancel(JOB_ID);
-        List<JSONObject> next = upcoming(config, System.currentTimeMillis());
-        if (next.isEmpty()) return;
-        long now = System.currentTimeMillis();
-        long at = next.get(0).optLong("at");
-        long from = Math.max(0, at - 30 * MINUTE - now);
-        long until = Math.max(from + MINUTE, at - 2 * MINUTE - now);
+        long[] win = nextWindow(config, System.currentTimeMillis());
+        if (win == null) return;
         JobInfo job = new JobInfo.Builder(JOB_ID, new ComponentName(ctx, NudgeCheckJob.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setMinimumLatency(from)
-                .setOverrideDeadline(until)
+                .setMinimumLatency(win[0])
+                .setOverrideDeadline(win[1])
                 .setPersisted(true)
                 .build();
         js.schedule(job);

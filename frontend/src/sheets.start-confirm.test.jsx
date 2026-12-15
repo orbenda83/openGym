@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { _setLangState } from './lib/i18n-core.js'
-import { fmtDate, todayISO } from './lib/format.js'
+import { _setLangState } from './lib/i18n-core.ts'
+import { fmtDate, todayISO } from './lib/format.ts'
 import { startFlow } from './sheets.jsx'
 
 let host, root
