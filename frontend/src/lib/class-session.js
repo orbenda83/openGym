@@ -1,7 +1,7 @@
 // An attended variable class is activity history, with no fabricated strength sets.
-import { isoOf, uid } from './format.js'
+import { isoOf, uid } from './format.ts'
 import { insertChronological } from './backfill.js'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 
 export const isClassSession = w => w?.classSession?.type === 'pilates' && w.classSession.attendance === 'attended'
 export const CLASS_NOTE_MAX = 2000

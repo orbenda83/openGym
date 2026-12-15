@@ -8,13 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { closeOpenRow } from '../lib/use-swipe-row.js'
-import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.js'
+import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.ts'
 import Plan, { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.jsx'
 import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.js'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 const confirmSheet = vi.hoisted(() => vi.fn())
 vi.mock('../sheets.jsx', () => ({
@@ -57,16 +57,15 @@ function swipe(target, x0, x1) {
 }
 const undo = () => act(() => useUI.getState().runToastAction())
 
-let animationSpy
+const fakeAnimate = () => vi.spyOn(Element.prototype, 'animate').mockImplementation(() => {
+  const animation = { onfinish: null, cancel() { clearTimeout(timer) } }
+  const timer = setTimeout(() => animation.onfinish?.(), 250)
+  return animation
+})
+
 beforeEach(() => {
-  // Happy DOM 21 now implements Web Animations. Complete its presentation step using the
-  // suite's fake clock so these interaction tests do not depend on a rendering timeline.
-  animationSpy = vi.spyOn(HTMLElement.prototype, 'animate').mockImplementation((_frames, options) => {
-    const animation = { onfinish: null, cancel: () => clearTimeout(timer) }
-    const timer = setTimeout(() => animation.onfinish?.(), options.duration)
-    return animation
-  })
   vi.useFakeTimers()
+  fakeAnimate()
   nav.mockClear(); confirmSheet.mockClear()
   document.documentElement.dir = 'ltr'
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
@@ -75,11 +74,11 @@ beforeEach(() => {
 })
 afterEach(() => {
   closeOpenRow(true)
-  act(() => root.unmount()); host.remove()
+  if (root) { act(() => root.unmount()); host.remove(); root = host = null }   // restoreRoutine's tests mount nothing
   localStorage.removeItem('gym_plan_view')
   widthSpy.mockRestore()
-  animationSpy.mockRestore()
   vi.clearAllTimers(); vi.useRealTimers()
+  vi.mocked(Element.prototype.animate).mockRestore?.()
 })
 
 describe('the routines list', () => {
@@ -262,7 +261,7 @@ describe('the loop', () => {
   it('the edit-mode minus has the same Undo, and weekday rows never swipe', () => {
     mount('schedule', { ...clone(loop), week: { 1: ['c'], 2: ['a'] } })
     click([...host.querySelectorAll('.plan-textbtn')].find(b => b.textContent === 'Edit'))
-    click(host.querySelector('button[aria-label="Remove Legs"]'))
+    click(host.querySelector('button.plan-minus[aria-label="Remove Legs"]'))
     expect(S().queue.ids).toEqual(['a', 'b'])
     undo()
     expect(S().queue.ids).toEqual(['a', 'b', 'c'])

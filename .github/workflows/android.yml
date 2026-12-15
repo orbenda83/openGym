@@ -16,7 +16,7 @@ on:
       release_version_code:
         description: 'Unsigned release version code (integer 28 through 2100000000)'
         type: string
-        default: '28'
+        default: '20059'
 
 permissions:
   contents: read
@@ -30,12 +30,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      OPENGYM_VERSION_CODE: ${{ inputs.release_version_code || '28' }}
+      OPENGYM_VERSION_CODE: ${{ inputs.release_version_code || '20059' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
@@ -110,7 +110,7 @@ jobs:
               assert not any(re.match(r'META-INF/.*\.(RSA|DSA|EC|SF)$', name, re.I) for name in archive.namelist()), 'Release contains JAR signatures'
           badging = Path('release-badging.txt').read_text()
           package = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging, re.M)
-          expected = ('live.orbenda.opengym', os.environ['OPENGYM_VERSION_CODE'], '1.4.3')
+          expected = ('live.orbenda.opengym', os.environ['OPENGYM_VERSION_CODE'], json.loads((Path(os.environ['GITHUB_WORKSPACE']) / 'frontend/package.json').read_text())['version'])
           assert package and package.groups() == expected, f'Unexpected package/version: {package}'
           assert re.search(r"^sdkVersion:'24'$", badging, re.M), 'Unexpected min SDK'
           assert re.search(r"^targetSdkVersion:'36'$", badging, re.M), 'Unexpected target SDK'
