@@ -6259,7 +6259,7 @@ export default {
   "Video recording is not supported in this browser.": "Video recording is not supported in this browser.",
   "Video saved": "Video saved",
   "{0} partial": "{0} partial",
-  "{0} partials": "{0} partials",
+  "{0} partials": {"one":"{0} partial","few":"{0} partials","many":"{0} partials","other":"{0} partials"},
   "{0} partial rep": "{0} partial rep",
-  "{0} partial reps": "{0} partial reps",
+  "{0} partial reps": {"one":"{0} partial rep","few":"{0} partial reps","many":"{0} partial reps","other":"{0} partial reps"},
 }
