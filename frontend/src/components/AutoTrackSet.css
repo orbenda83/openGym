@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--label);
   box-sizing: border-box;
 }
 
@@ -14,21 +14,28 @@
   box-sizing: border-box;
 }
 
+.at-modal .mviewer-bar .iconbtn {
+  color: var(--label);
+  background: var(--surface-2);
+}
+
 .at-header-title {
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex: 1;
   min-width: 0;
+  padding: 0 8px;
   text-align: center;
 }
 
 .at-header-sub {
   font-size: var(--fs-caption, 12px);
-  color: var(--muted);
+  color: var(--label-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 65vw;
+  max-width: 100%;
 }
 
 .at-body {
@@ -59,16 +66,34 @@
   margin-bottom: 4px;
 }
 
-.at-title {
-  margin: 0;
-  font-size: var(--fs-title2, 20px);
+.at-card .at-title {
+  margin: 0 0 4px;
+  font-size: var(--fs-title3, 19px);
+  font-weight: 600;
+  line-height: var(--lh-title, 1.25);
+  letter-spacing: var(--ls-title, -0.02em);
+  color: var(--label);
 }
 
 .at-section-label {
   font-size: var(--fs-footnote, 13px);
-  font-weight: 600;
-  color: var(--muted);
+  font-weight: 500;
+  color: var(--label-2);
   margin-bottom: 8px;
+}
+
+/* Ensure unselected chips stand out on .card (--surface -> --surface-2) */
+.at-card .chip:not(.on) {
+  background: var(--surface-2);
+}
+
+/* Vertically center stepper count and enforce tabular numerals */
+.at-card .stp .val {
+  align-items: center;
+  min-width: 36px;
+  font-size: var(--fs-body, 15px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .at-mode-grid {
@@ -90,17 +115,17 @@
   gap: 6px;
   padding: 12px;
   border-radius: 12px;
-  border: 1.5px solid var(--line, rgba(255, 255, 255, 0.12));
-  background: var(--surface-2, rgba(255, 255, 255, 0.04));
-  color: inherit;
+  border: 1px solid var(--sep);
+  background: var(--surface-2);
+  color: var(--label);
   font: inherit;
   cursor: pointer;
 }
 
 .at-mode-card.on {
   border-color: var(--acc);
-  background: var(--surface-2, rgba(255, 255, 255, 0.08));
-  background: color-mix(in srgb, var(--acc) 14%, var(--surface-2, transparent));
+  background: var(--surface-2);
+  background: color-mix(in srgb, var(--acc) 14%, var(--surface-2));
 }
 
 .at-mode-card:disabled {
@@ -153,6 +178,28 @@
   justify-content: center;
 }
 
+.at-stage.is-armed::after,
+.at-stage.is-active::after,
+.at-stage.is-recording::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.at-stage.is-armed::after {
+  box-shadow: inset 0 0 0 4px var(--green, #30d158);
+}
+
+.at-stage.is-active::after {
+  box-shadow: inset 0 0 0 4px var(--acc, #30d158);
+}
+
+.at-stage.is-recording::after {
+  box-shadow: inset 0 0 0 4px var(--red, #ff453a);
+}
+
 .at-stage video,
 .at-canvas {
   position: absolute;
@@ -167,15 +214,18 @@
   position: absolute;
   top: 14px;
   left: 14px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
+  gap: 9px;
+  padding: 9px 15px;
   border-radius: 999px;
-  background: rgba(12, 14, 18, 0.78);
+  background: rgba(14, 14, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #fff;
-  font-size: var(--fs-footnote, 13px);
+  font-size: 16px;
   font-weight: 600;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -185,57 +235,61 @@
 }
 
 .at-dot {
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #9ca3af;
 }
 
 .at-pill.armed .at-dot {
-  background: #22c55e;
+  background: var(--green, #30d158);
 }
 
 .at-pill.active .at-dot {
-  background: var(--acc, #38bdf8);
+  background: var(--acc, #30d158);
 }
 
 .at-pill.recording .at-dot {
-  background: #ef4444;
-  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
+  background: var(--red, #ff453a);
+  box-shadow: 0 0 0 4px rgba(255, 69, 58, 0.35);
 }
 
 .at-rep-hud {
   position: absolute;
   top: 14px;
   right: 14px;
-  min-width: 78px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(12, 14, 18, 0.78);
+  z-index: 2;
+  min-width: 96px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: rgba(14, 14, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #fff;
   text-align: center;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
 .at-rep-num {
-  font-size: 36px;
+  font-size: clamp(52px, 15vw, 84px);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
 }
 
 .at-rep-lbl {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  opacity: 0.8;
-  margin-top: 3px;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+  margin-top: 4px;
 }
 
 .at-partial-pill {
-  margin-top: 5px;
-  font-size: 11px;
-  color: #fbbf24;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--yellow, #ffd60a);
   font-weight: 600;
 }
 
@@ -244,13 +298,32 @@
   left: 16px;
   right: 16px;
   bottom: 16px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(12, 14, 18, 0.76);
-  color: rgba(255, 255, 255, 0.94);
-  font-size: var(--fs-footnote, 13px);
+  z-index: 2;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: rgba(14, 14, 16, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
   text-align: center;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+}
+
+.at-rest-progress {
+  margin-top: 8px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.at-rest-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--green, #30d158);
+  transition: width 80ms linear;
 }
 
 .at-error-card {
@@ -260,8 +333,8 @@
   margin: 20px;
   padding: 20px;
   border-radius: 16px;
-  background: var(--surface, #161920);
-  color: var(--ink, #fff);
+  background: var(--surface-raised, var(--surface));
+  color: var(--label);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -287,8 +360,8 @@
   gap: 10px;
   justify-content: center;
   padding: 12px 16px calc(16px + var(--sab, 0px));
-  background: var(--surface, #12151b);
-  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: var(--surface);
+  border-top: var(--hair, 0.5px) solid var(--sep);
 }
 
 .at-live-controls .btn {
@@ -345,14 +418,20 @@
   gap: 8px;
 }
 
-.at-chip-partial {
-  border-style: dashed;
+.at-card .chip.at-chip-partial:not(.on) {
+  background: transparent;
+  border: 1px dashed var(--sep);
+  color: var(--label-2);
+}
+
+.at-card .chip.at-chip-partial.on {
+  border: 1px dashed var(--on-acc, #000);
 }
 
 .at-metrics {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  border-top: var(--hair, 0.5px) solid var(--sep);
 }
 
 .at-metrics-head {

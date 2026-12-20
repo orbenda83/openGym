@@ -657,7 +657,21 @@ export default function AutoTrackSet({
 
       {screen === 'live' && (
         <div className="at-live">
-          <div className="at-stage" dir="ltr">
+          <div
+            className={
+              'at-stage' +
+              (!liveError && !loadingModel
+                ? snapshot.phase === 'active'
+                  ? mode === 'record'
+                    ? ' is-recording'
+                    : ' is-active'
+                  : snapshot.phase === 'armed'
+                    ? ' is-armed'
+                    : ''
+                : '')
+            }
+            dir="ltr"
+          >
             <video
               ref={videoRef}
               playsInline
@@ -670,7 +684,7 @@ export default function AutoTrackSet({
 
             {!liveError && (
               <>
-                <div className={'at-pill ' + statusInfo.tone} role="status" aria-live="polite">
+                <div className={'at-pill ' + statusInfo.tone} role="status" aria-live="polite" dir="auto">
                   <span className="at-dot" aria-hidden="true" />
                   <span>{statusInfo.label}</span>
                   {setsLoggedCount > 0 && (
@@ -692,7 +706,7 @@ export default function AutoTrackSet({
                   )}
                 </div>
 
-                <div className="at-guidance">
+                <div className="at-guidance" aria-live="polite" dir="auto">
                   {loadingModel
                     ? t('Loading on-device pose model...')
                     : !cameraReady
@@ -702,8 +716,21 @@ export default function AutoTrackSet({
                         : snapshot.phase === 'armed'
                           ? t('Stand tall, then start squatting when ready.')
                           : snapshot.trackingOk
-                            ? t('Stand tall for {0}s to end the set.', restSec)
+                            ? t(
+                                'Stand tall for {0}s to end the set.',
+                                snapshot.standingRestMs > 0
+                                  ? Math.max(1, Math.ceil((restSec * 1000 - snapshot.standingRestMs) / 1000))
+                                  : restSec,
+                              )
                             : t('Joints briefly hidden. Set stays open.')}
+                  {snapshot.phase === 'active' && snapshot.standingRestMs > 0 && (
+                    <div className="at-rest-progress" role="progressbar" aria-valuemin={0} aria-valuemax={restSec * 1000} aria-valuenow={Math.min(restSec * 1000, Math.round(snapshot.standingRestMs))}>
+                      <div
+                        className="at-rest-progress-fill"
+                        style={{ width: `${Math.min(100, Math.round((snapshot.standingRestMs / (restSec * 1000)) * 100))}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
               </>
             )}
