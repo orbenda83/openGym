@@ -31,6 +31,8 @@ import Media from '../components/Media.jsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
 import { filmSetSheet, SetVideoBadge, ActiveSetVideo } from '../components/SetVideo.jsx'
+import AutoTrackSet from '../components/AutoTrackSet.jsx'
+import { resolveAutoTrackProfile } from '../lib/auto-track-exercises.ts'
 import { setVideoOf, filmTarget } from '../lib/set-videos.js'
 import { fmtClip } from '../lib/media-refs.js'
 import { supersetMeta } from '../lib/superset-meta.js'
@@ -235,6 +237,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const entry = S.active.entries[entryIdx]
   // The set whose form video plays under its row (SetVideo.jsx), by index; one at a time.
   const [videoAt, setVideoAt] = useState(null)
+  // On-device auto-tracking modal (components/AutoTrackSet.tsx) for supported rep exercises.
+  const [autoTrackOpen, setAutoTrackOpen] = useState(false)
   // Rows are keyed by index: one added or removed above would put the player under another set.
   const rowCount = entry?.sets?.length
   useEffect(() => { setVideoAt(null) }, [rowCount])
@@ -634,6 +638,28 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const filmSet = i => {
     const at = setSpanAt(entry.sets, i)[0]
     filmSetSheet({ entry: entryIdx, set: at }, t('Film {0}', setTitle(entry.sets[at], at)))
+  }
+  const autoTrackProfile = !editing && mode === 'reps' && !perSide ? resolveAutoTrackProfile(ex) : null
+  const nextAutoSetIdx = (() => {
+    const idx = entry.sets.findIndex(s => !s.done)
+    return idx >= 0 ? idx : entry.sets.length - 1
+  })()
+  const autoTrackSetRow = nextAutoSetIdx >= 0 ? entry.sets[nextAutoSetIdx] : null
+  const getAutoTrackSetLabel = () => autoTrackSetRow
+    ? setTitle(autoTrackSetRow, nextAutoSetIdx) + (autoTrackSetRow.w > 0 ? ' · ' + fmtWeight(autoTrackSetRow.w, S.unit) : '')
+    : t('Set {0}', entry.sets.length + 1)
+  const confirmAutoTrackedSet = reps => {
+    const liveEntry = useStore.getState().S.active?.entries?.[entryIdx]
+    if (!liveEntry) return
+    let targetIdx = liveEntry.sets.findIndex(s => !s.done)
+    if (targetIdx < 0) {
+      onAddSet()
+      const afterAdd = useStore.getState().S.active?.entries?.[entryIdx]
+      targetIdx = afterAdd ? afterAdd.sets.length - 1 : -1
+    }
+    if (targetIdx < 0) return
+    onField(targetIdx, 'r', reps)
+    onToggle(targetIdx)
   }
   const openMore = () => menuSheet({
     title: exerciseNameFor(ex),
@@ -1157,8 +1183,23 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         <Button className="wk-add" size="sm" icon="sunrise" aria-label={several ? inEx(t('Add warm-up set')) : undefined} onClick={onAddWarmup}>{t('Add warm-up set')}</Button>
         <Button className="wk-add" size="sm" icon="minus" aria-label={several ? inEx(t('Remove set')) : undefined} disabled={entry.sets.length <= setSpanAt(entry.sets, entry.sets.length - 1)[1]} onClick={onRemoveSet}>{t('Remove set')}</Button>
         <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
-      </div> : <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>}
+        {autoTrackProfile && <Button className="wk-add" size="sm" variant="tinted" icon="camera" aria-label={several ? inEx(t('Auto-track set')) : undefined} onClick={() => setAutoTrackOpen(true)}>{t('Auto-track set')}</Button>}
+      </div> : <div className="row" style={{ flexWrap: 'wrap' }}>
+        <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
+        {autoTrackProfile && <Button className="wk-add" size="sm" variant="tinted" icon="camera" aria-label={several ? inEx(t('Auto-track set')) : undefined} onClick={() => setAutoTrackOpen(true)}>{t('Auto-track set')}</Button>}
+      </div>}
     </div>
+    {autoTrackOpen && autoTrackProfile && (
+      <AutoTrackSet
+        exerciseName={exerciseNameText(ex)}
+        profile={autoTrackProfile}
+        setLabelText={getAutoTrackSetLabel()}
+        soundEnabled={S.sound !== false}
+        vibrateEnabled={S.vibrate !== false}
+        onConfirmSet={confirmAutoTrackedSet}
+        onClose={() => setAutoTrackOpen(false)}
+      />
+    )}
   </>
 }
 

@@ -37,6 +37,8 @@ import { openExternal } from '../components/CustomMedia.jsx'
 import { isOn } from '../lib/modules.js'
 import CardioEffortChip from '../components/CardioEffortChip.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import AutoTrackSet from '../components/AutoTrackSet.jsx'
+import { resolveAutoTrackProfile } from '../lib/auto-track-exercises.ts'
 
 const firstIncomplete = entry => {
   const sets = entry?.sets || []
@@ -150,6 +152,7 @@ export default function FocusView({
   // of letting a moved, removed, or newly inserted entry inherit one.
   const [pointerState, setPointerState] = useState(() => ({ epoch: pointerEpoch, pointers: new Map() }))
   const pointers = pointerState.epoch === pointerEpoch ? pointerState.pointers : new Map()
+  const [autoTrackOpen, setAutoTrackOpen] = useState(false)
   const sets = entry?.sets || []
   const stored = pointers.get(entryIdx)
   const setIdx = clampSet(entry, Number.isInteger(stored) ? stored : firstIncomplete(entry))
@@ -158,6 +161,7 @@ export default function FocusView({
   const locked = !!set && !set.done && setIdx > firstOpenSet
   const readOnly = !set || set.done || locked
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
+  const autoTrackProfile = !S.active?.editId && mode === 'reps' && set && !isSideSet(set) ? resolveAutoTrackProfile(ex) : null
   const effort = effortOf(S)
   const effortField = EFFORT[effort]?.f
   const effortValue = set && effortField ? set[effortField] ?? null : null
@@ -420,6 +424,9 @@ export default function FocusView({
         </div>}
       </div>
         <Button variant="primary" icon="check" data-tour="tick" aria-label={t('Complete set')} onClick={complete}>{set.done ? t('Completed') : t('Complete')}</Button>
+        {autoTrackProfile && (
+          <Button variant="tinted" icon="camera" disabled={readOnly} onClick={() => setAutoTrackOpen(true)}>{t('Auto-track set')}</Button>
+        )}
         <div className="focus-secondary">
           <button className="focus-skip" aria-label={t('Skip set')} disabled={setIdx >= sets.length - 1} onClick={() => selectSet(setIdx + 1)}>
             <Icon name="play" />{t('Skip')}
@@ -440,5 +447,28 @@ export default function FocusView({
       </div>
       <button aria-label={t('Next set')} disabled={setIdx >= sets.length - 1} onClick={() => selectSet(setIdx + 1)}><Icon name="chevronRight" /></button>
     </footer>}
+    {autoTrackOpen && autoTrackProfile && set && (
+      <AutoTrackSet
+        exerciseName={exerciseNameText(ex)}
+        profile={autoTrackProfile}
+        setLabelText={t('Set {0}', setIdx + 1) + (set.w > 0 ? ' · ' + fmtNum(set.w) + ' ' + S.unit : '')}
+        soundEnabled={S.sound !== false}
+        vibrateEnabled={S.vibrate !== false}
+        onConfirmSet={reps => {
+          const liveEntry = useStore.getState().S.active?.entries?.[entryIdx]
+          if (!liveEntry) return
+          let targetIdx = liveEntry.sets.findIndex(r => !r.done)
+          if (targetIdx < 0) {
+            onAddSet()
+            const afterAdd = useStore.getState().S.active?.entries?.[entryIdx]
+            targetIdx = afterAdd ? afterAdd.sets.length - 1 : -1
+          }
+          if (targetIdx < 0) return
+          onField(targetIdx, 'r', reps)
+          onToggle(targetIdx, undefined, { onFocusProgress: onProgress })
+        }}
+        onClose={() => setAutoTrackOpen(false)}
+      />
+    )}
   </div>
 }
