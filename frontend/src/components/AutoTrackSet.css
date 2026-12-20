@@ -1,0 +1,381 @@
+/* On-device auto-track set overlay (reuses OpenGym .mviewer, .card, .chip, .stp tokens) */
+
+.at-modal {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.at-header-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.at-header-sub {
+  font-size: var(--fs-caption, 12px);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 65vw;
+}
+
+.at-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px calc(20px + var(--sab, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.at-card {
+  margin: 0;
+  padding: 16px;
+}
+
+.at-kicker {
+  font-size: var(--fs-caption, 12px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--acc-ink, var(--acc));
+  margin-bottom: 4px;
+}
+
+.at-title {
+  margin: 0;
+  font-size: var(--fs-title2, 20px);
+}
+
+.at-section-label {
+  font-size: var(--fs-footnote, 13px);
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.at-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 420px) {
+  .at-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.at-mode-card {
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.at-mode-card.on {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, var(--surface-2, transparent));
+}
+
+.at-mode-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.at-mode-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.at-rest-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.at-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  line-height: 1.4;
+}
+
+.at-setup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+
+/* Live camera stage */
+.at-live {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.at-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.at-stage video,
+.at-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.at-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(12, 14, 18, 0.78);
+  color: #fff;
+  font-size: var(--fs-footnote, 13px);
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.at-pill-meta {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.at-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+
+.at-pill.armed .at-dot {
+  background: #22c55e;
+}
+
+.at-pill.active .at-dot {
+  background: var(--acc, #38bdf8);
+}
+
+.at-pill.recording .at-dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
+}
+
+.at-rep-hud {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  min-width: 78px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(12, 14, 18, 0.78);
+  color: #fff;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.at-rep-num {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.at-rep-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.8;
+  margin-top: 3px;
+}
+
+.at-partial-pill {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.at-guidance {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(12, 14, 18, 0.76);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: var(--fs-footnote, 13px);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.at-error-card {
+  position: relative;
+  z-index: 2;
+  max-width: 340px;
+  margin: 20px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--surface, #161920);
+  color: var(--ink, #fff);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.at-error-card h3 {
+  margin: 4px 0 0;
+}
+
+.at-error-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  width: 100%;
+  justify-content: center;
+}
+
+.at-live-controls {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 12px 16px calc(16px + var(--sab, 0px));
+  background: var(--surface, #12151b);
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+
+.at-live-controls .btn {
+  flex: 1;
+  max-width: 240px;
+}
+
+/* Review screen */
+.at-confirm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.at-confirm-sub {
+  margin-top: 2px;
+}
+
+.at-clip-section {
+  margin-top: 14px;
+}
+
+.at-clip-stage {
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  max-height: 44vh;
+  display: flex;
+  justify-content: center;
+}
+
+.at-clip-stage video {
+  width: 100%;
+  max-height: 44vh;
+  object-fit: contain;
+}
+
+.at-clip-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.at-reps-section {
+  margin-top: 14px;
+}
+
+.at-rep-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.at-chip-partial {
+  border-style: dashed;
+}
+
+.at-metrics {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+}
+
+.at-metrics-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.at-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.at-metric-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+
+.at-review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.at-review-secondary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
