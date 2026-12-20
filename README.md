@@ -80,6 +80,18 @@ if you want to try it before installing anything.
 - Machine taken? A planned backup exercise swaps in with one tap and keeps the slot's sets and reps.
   Machines can carry their real weight stack, odd steps included, and progression sticks to it.
 - The session's volume runs live at the end of the progress bar.
+- **On-device auto-tracking** (starting with side-view squats): prop up your phone and tap
+  **Auto-track set** on the active exercise. Choose **Count only** or **Record for review**, arm
+  the camera once across consecutive sets, and review detected reps, partial reps, and single-view
+  depth, lockout and tempo estimates before confirming the set. Pose tracking runs locally with
+  MediaPipe; camera frames, landmarks and temporary review clips stay on the device and never enter
+  workout history, sync or backups.
+
+<p align="center">
+  <img src="assets/screenshots/auto-track-setup.png" alt="Auto-track set mode chooser: Count only or Record for review, standing rest selector, and on-device privacy note" width="44%" />
+  &nbsp;
+  <img src="assets/screenshots/auto-track-review.png" alt="Auto-track set review with rep confirmation stepper, tap-to-seek rep chips, and side-view depth, lockout and tempo estimates" width="44%" />
+</p>
 
 **Progress**
 

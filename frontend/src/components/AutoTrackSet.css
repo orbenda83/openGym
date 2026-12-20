@@ -5,6 +5,13 @@
   flex-direction: column;
   background: var(--bg);
   color: var(--ink);
+  box-sizing: border-box;
+}
+
+.at-modal *,
+.at-modal *::before,
+.at-modal *::after {
+  box-sizing: border-box;
 }
 
 .at-header-title {
@@ -28,6 +35,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 14px 16px calc(20px + var(--sab, 0px));
   display: flex;
   flex-direction: column;
@@ -91,6 +99,7 @@
 
 .at-mode-card.on {
   border-color: var(--acc);
+  background: var(--surface-2, rgba(255, 255, 255, 0.08));
   background: color-mix(in srgb, var(--acc) 14%, var(--surface-2, transparent));
 }
 
@@ -357,6 +366,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+@media (max-width: 400px) {
+  .at-metrics-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .at-metric-cell {
