@@ -21,6 +21,30 @@ import './AutoTrackSet.css'
 
 // Target ~15 FPS for pose inference so workout controls stay responsive on mid-range phones.
 const INFERENCE_INTERVAL_MS = 66
+const PREFS_KEY = 'opengym_autotrack_prefs_v1'
+
+function loadPrefs(fallbackRestSec) {
+  try {
+    if (typeof localStorage === 'undefined') return { mode: 'count', restSec: fallbackRestSec }
+    const raw = localStorage.getItem(PREFS_KEY)
+    if (!raw) return { mode: 'count', restSec: fallbackRestSec }
+    const parsed = JSON.parse(raw)
+    const mode = parsed?.mode === 'record' ? 'record' : 'count'
+    const restSec = REST_END_OPTIONS_SEC.includes(parsed?.restSec) ? parsed.restSec : fallbackRestSec
+    return { mode, restSec }
+  } catch {
+    return { mode: 'count', restSec: fallbackRestSec }
+  }
+}
+
+function savePrefs(mode, restSec) {
+  try {
+    if (typeof localStorage === 'undefined') return
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ mode, restSec }))
+  } catch {
+    // Ignore storage quota / private-browsing errors.
+  }
+}
 
 const SIDE_BONES = [
   [MP_LANDMARK.LEFT_SHOULDER, MP_LANDMARK.LEFT_HIP],
@@ -49,8 +73,12 @@ function drawSkeleton(canvas, landmarks, trackedSide, mirrored) {
   const px = x => (mirrored ? (1 - x) * w : x * w)
   const py = y => y * h
 
+  const scaleBase = Math.min(w, h)
+  const lineWidth = Math.max(2, Math.round(scaleBase * 0.006))
+  const jointRadius = Math.max(4, Math.round(scaleBase * 0.009))
+
   ctx.strokeStyle = 'rgba(72, 219, 172, 0.9)'
-  ctx.lineWidth = 3
+  ctx.lineWidth = lineWidth
   ctx.lineCap = 'round'
   for (const [aIdx, bIdx] of bones) {
     const a = landmarks[aIdx]
@@ -68,7 +96,7 @@ function drawSkeleton(canvas, landmarks, trackedSide, mirrored) {
     const lm = landmarks[idx]
     if (!lm || (lm.visibility ?? 1) < 0.45) continue
     ctx.beginPath()
-    ctx.arc(px(lm.x), py(lm.y), 5, 0, Math.PI * 2)
+    ctx.arc(px(lm.x), py(lm.y), jointRadius, 0, Math.PI * 2)
     ctx.fill()
   }
 }
@@ -92,9 +120,10 @@ export default function AutoTrackSet({
   nowFn = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
   initialRestSec = DEFAULT_DETECTOR_CONFIG.restEndMs / 1000,
 }) {
+  const initialPrefs = useMemo(() => loadPrefs(initialRestSec), [initialRestSec])
   const [screen, setScreen] = useState('setup')
-  const [mode, setMode] = useState('count')
-  const [restSec, setRestSec] = useState(initialRestSec)
+  const [mode, setMode] = useState(initialPrefs.mode)
+  const [restSec, setRestSec] = useState(initialPrefs.restSec)
   const [facing, setFacing] = useState('environment')
   const [loadingModel, setLoadingModel] = useState(false)
   const [liveError, setLiveError] = useState(null)
@@ -138,6 +167,35 @@ export default function AutoTrackSet({
     () => typeof MediaRecorder !== 'undefined',
     [],
   )
+
+  useEffect(() => {
+    savePrefs(mode, restSec)
+  }, [mode, restSec])
+
+  // Keep screen awake while live camera tracking is active so the phone doesn't dim/lock mid-set.
+  useEffect(() => {
+    if (screen !== 'live' || liveError) return undefined
+    let released = false
+    let sentinel = null
+    if (typeof navigator !== 'undefined' && navigator.wakeLock?.request) {
+      navigator.wakeLock
+        .request('screen')
+        .then(lock => {
+          if (released) {
+            lock.release?.().catch(() => {})
+          } else {
+            sentinel = lock
+          }
+        })
+        .catch(() => {
+          // Wake Lock is best-effort; ignore if unsupported or denied.
+        })
+    }
+    return () => {
+      released = true
+      sentinel?.release?.().catch(() => {})
+    }
+  }, [screen, liveError])
 
   const releaseCurrentClip = useCallback(() => {
     const clip = activeClipRef.current
@@ -731,7 +789,7 @@ export default function AutoTrackSet({
                       : snapshot.phase === 'calibrating'
                         ? t(profile.framingHintKey)
                         : snapshot.phase === 'armed'
-                          ? t('Stand tall, then start squatting when ready.')
+                          ? t(profile.armedHintKey)
                           : snapshot.trackingOk
                             ? t(
                                 'Stand tall for {0}s to end the set.',

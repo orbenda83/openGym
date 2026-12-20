@@ -192,6 +192,7 @@ export const SQUAT_SIDE_PROFILE: ExerciseAutoTrackProfile = {
   id: 'squat-side',
   nameKey: 'Side-view squat',
   framingHintKey: 'Place your phone to the side so your full body stays in frame.',
+  armedHintKey: 'Stand tall, then start squatting when ready.',
   metricDisclaimerKey: 'Estimated from a single side camera view.',
   extractSample: extractSquatSideSample,
   classifyDepth: classifySquatDepth,

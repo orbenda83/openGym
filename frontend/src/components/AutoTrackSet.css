@@ -485,9 +485,18 @@
   gap: 8px;
 }
 
-@media (max-width: 400px) {
+.at-metric-cell strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 440px) {
   .at-metrics-grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .at-metric-cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 

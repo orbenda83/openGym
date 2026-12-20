@@ -126,6 +126,7 @@ export interface ExerciseAutoTrackProfile {
   readonly id: ExerciseProfileId
   readonly nameKey: string
   readonly framingHintKey: string
+  readonly armedHintKey: string
   readonly metricDisclaimerKey: string
   readonly extractSample: (frame: PoseFrame) => FrameSample
   readonly classifyDepth: (maxDepthMetric: number, minPrimaryAngleDeg: number) => DepthClassification

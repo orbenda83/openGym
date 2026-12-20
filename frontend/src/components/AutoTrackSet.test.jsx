@@ -66,6 +66,7 @@ describe('AutoTrackSet component', () => {
       rafQueue = []
     }
     globalThis.MediaRecorder = class DummyMediaRecorder {}
+    try { localStorage.removeItem('opengym_autotrack_prefs_v1') } catch {}
     container = dom.window.document.getElementById('root')
     root = createRoot(container)
   })
