@@ -478,6 +478,19 @@ export default function AutoTrackSet({
     onClose()
   }, [onClose, stopCameraAndResources])
 
+  // Escape key closes the modal cleanly and stops camera/resources.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const onKeyDown = e => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        handleStopCamera()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleStopCamera])
+
   const handleFlipCamera = useCallback(() => {
     const nextFacing = facing === 'environment' ? 'user' : 'environment'
     setFacing(nextFacing)
@@ -643,9 +656,13 @@ export default function AutoTrackSet({
               </span>
             </div>
           </div>
+        </div>
+      )}
 
-          <div className="at-setup-actions">
-            <Button variant="ghost" onClick={handleStopCamera}>
+      {screen === 'setup' && (
+        <div className="at-footer">
+          <div className="at-footer-inner at-setup-actions">
+            <Button variant="ghost" className="dim" onClick={handleStopCamera}>
               {t('Cancel')}
             </Button>
             <Button variant="primary" icon="camera" onClick={() => void armCamera(facing)}>
@@ -802,7 +819,7 @@ export default function AutoTrackSet({
             <div className="at-kicker">{t('Review set')}</div>
             <div className="at-confirm-row">
               <div>
-                <div className="small muted">{t('Confirmed reps')}</div>
+                <div className="at-confirm-title">{t('Confirmed reps')}</div>
                 <div className="at-confirm-sub small dim">
                   {t('Detected: {0}', reviewSet.completeReps)}
                   {reviewSet.partialReps > 0 &&
@@ -962,16 +979,20 @@ export default function AutoTrackSet({
               </div>
             ) : null}
           </div>
+        </div>
+      )}
 
-          <div className="at-review-actions">
+      {screen === 'review' && reviewSet && (
+        <div className="at-footer">
+          <div className="at-footer-inner at-review-actions">
             <Button variant="primary" icon="check" onClick={handleSaveSet}>
               {t('Save set')}
             </Button>
             <div className="at-review-secondary">
-              <Button variant="tinted" onClick={handleDiscardReview}>
+              <Button variant="danger" onClick={handleDiscardReview}>
                 {t('Discard')}
               </Button>
-              <Button variant="ghost" onClick={handleStopCamera}>
+              <Button variant="ghost" className="dim" onClick={handleStopCamera}>
                 {t('Stop camera')}
               </Button>
             </div>

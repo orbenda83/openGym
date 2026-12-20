@@ -43,11 +43,24 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 14px 16px calc(20px + var(--sab, 0px));
+  padding: 14px 16px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.at-footer {
+  flex: none;
+  padding: 12px 16px 14px;
+  background: var(--surface);
+  border-top: var(--hair, 0.5px) solid var(--sep);
+}
+
+.at-footer-inner {
+  max-width: 528px;
   width: 100%;
   margin: 0 auto;
 }
@@ -87,13 +100,24 @@
   background: var(--surface-2);
 }
 
-/* Vertically center stepper count and enforce tabular numerals */
+/* Vertically center stepper count, enforce tabular numerals, and ensure 44px touch targets */
 .at-card .stp .val {
   align-items: center;
   min-width: 36px;
   font-size: var(--fs-body, 15px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.at-card .stp button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.at-confirm-title {
+  font-size: var(--fs-body, 15px);
+  font-weight: 600;
+  color: var(--label);
 }
 
 .at-mode-grid {
@@ -120,6 +144,16 @@
   color: var(--label);
   font: inherit;
   cursor: pointer;
+  transition: border-color var(--fast, 120ms), background var(--fast, 120ms), transform var(--fast, 120ms) var(--ease, ease);
+}
+
+.at-mode-card:active:not(:disabled) {
+  transform: scale(var(--press-scale-card, 0.98));
+}
+
+.at-mode-card:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
 }
 
 .at-mode-card.on {
@@ -139,10 +173,14 @@
   gap: 8px;
 }
 
+.at-mode-head strong {
+  font-weight: 600;
+}
+
 .at-rest-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
 .at-privacy {
@@ -359,7 +397,7 @@
   display: flex;
   gap: 10px;
   justify-content: center;
-  padding: 12px 16px calc(16px + var(--sab, 0px));
+  padding: 12px 16px 14px;
   background: var(--surface);
   border-top: var(--hair, 0.5px) solid var(--sep);
 }
@@ -415,7 +453,7 @@
 .at-rep-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
 .at-card .chip.at-chip-partial:not(.on) {
