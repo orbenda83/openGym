@@ -1194,6 +1194,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         exerciseName={exerciseNameText(ex)}
         profile={autoTrackProfile}
         setLabelText={getAutoTrackSetLabel()}
+        soundEnabled={S.sound !== false}
+        vibrateEnabled={S.vibrate !== false}
         onConfirmSet={confirmAutoTrackedSet}
         onClose={() => setAutoTrackOpen(false)}
       />

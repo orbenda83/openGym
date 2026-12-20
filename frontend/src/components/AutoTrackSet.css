@@ -479,6 +479,10 @@
   margin-bottom: 10px;
 }
 
+.at-metrics-head strong {
+  font-weight: 600;
+}
+
 .at-metrics-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

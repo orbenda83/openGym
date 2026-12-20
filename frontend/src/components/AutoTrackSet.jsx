@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
+import { beep, vibrate } from '../lib/sound.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 import { MP_LANDMARK } from '../lib/auto-track-exercises.ts'
@@ -113,6 +114,8 @@ export default function AutoTrackSet({
   setLabelText,
   onConfirmSet,
   onClose,
+  soundEnabled = true,
+  vibrateEnabled = true,
   createPoseTrackerFn = createPoseTracker,
   createClipRecorderFn = createClipRecorder,
   saveClipFn = saveReviewClipToDevice,
@@ -156,6 +159,7 @@ export default function AutoTrackSet({
   const inferringRef = useRef(false)
   const finalizingRef = useRef(false)
   const prevPhaseRef = useRef('calibrating')
+  const prevRepsRef = useRef(0)
   const activeClipRef = useRef(null)
   const mountedRef = useRef(true)
   const screenRef = useRef(screen)
@@ -378,7 +382,24 @@ export default function AutoTrackSet({
         }
 
         const prevPhase = prevPhaseRef.current
+        const prevReps = prevRepsRef.current
         prevPhaseRef.current = next.phase
+        prevRepsRef.current = next.completeReps
+
+        // Subtle audio/haptic cues for side-view lifters who cannot look at the screen mid-rep.
+        if (prevPhase !== 'armed' && next.phase === 'armed') {
+          if (soundEnabled) beep(true, 740, 0.08)
+          if (vibrateEnabled) vibrate(20)
+        } else if (next.completeReps > prevReps) {
+          if (soundEnabled) beep(true, 980, 0.09)
+          if (vibrateEnabled) vibrate(30)
+        } else if (prevPhase !== 'set-ended' && next.phase === 'set-ended') {
+          if (soundEnabled) {
+            beep(true, 880, 0.08)
+            beep(true, 1180, 0.12)
+          }
+          if (vibrateEnabled) vibrate([40, 60, 40])
+        }
 
         if (modeRef.current === 'record' && recorderRef.current) {
           if (next.phase === 'armed' || next.phase === 'calibrating') {
@@ -408,6 +429,7 @@ export default function AutoTrackSet({
       detectorRef.current?.setRestEndMs(restSec * 1000)
       detectorRef.current?.reset()
       prevPhaseRef.current = 'calibrating'
+      prevRepsRef.current = 0
       setSnapshot(detectorRef.current.getSnapshot())
       setScreen('live')
       setLoadingModel(true)
@@ -799,7 +821,14 @@ export default function AutoTrackSet({
                               )
                             : t('Joints briefly hidden. Set stays open.')}
                   {snapshot.phase === 'active' && snapshot.standingRestMs > 0 && (
-                    <div className="at-rest-progress" role="progressbar" aria-valuemin={0} aria-valuemax={restSec * 1000} aria-valuenow={Math.min(restSec * 1000, Math.round(snapshot.standingRestMs))}>
+                    <div
+                      className="at-rest-progress"
+                      role="progressbar"
+                      aria-label={t('Standing rest to end set')}
+                      aria-valuemin={0}
+                      aria-valuemax={restSec * 1000}
+                      aria-valuenow={Math.min(restSec * 1000, Math.round(snapshot.standingRestMs))}
+                    >
                       <div
                         className="at-rest-progress-fill"
                         style={{ width: `${Math.min(100, Math.round((snapshot.standingRestMs / (restSec * 1000)) * 100))}%` }}
@@ -856,17 +885,22 @@ export default function AutoTrackSet({
         <div className="at-body at-setup">
           <div className="card at-card">
             <h2 className="at-title">{t('Camera stopped')}</h2>
-            <p className="muted small" style={{ margin: '6px 0 16px' }}>
+            <p className="muted small" style={{ margin: '6px 0 0' }}>
               {t('The camera was stopped when the app moved to the background. Arm it again when you are ready.')}
             </p>
-            <div className="at-setup-actions">
-              <Button variant="ghost" onClick={handleStopCamera}>
-                {t('Close')}
-              </Button>
-              <Button variant="primary" icon="camera" onClick={() => void armCamera(facing)}>
-                {t('Arm camera')}
-              </Button>
-            </div>
+          </div>
+        </div>
+      )}
+
+      {screen === 'paused-bg' && (
+        <div className="at-footer">
+          <div className="at-footer-inner at-setup-actions">
+            <Button variant="ghost" className="dim" onClick={handleStopCamera}>
+              {t('Close')}
+            </Button>
+            <Button variant="primary" icon="camera" onClick={() => void armCamera(facing)}>
+              {t('Arm camera')}
+            </Button>
           </div>
         </div>
       )}

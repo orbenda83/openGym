@@ -452,6 +452,8 @@ export default function FocusView({
         exerciseName={exerciseNameText(ex)}
         profile={autoTrackProfile}
         setLabelText={t('Set {0}', setIdx + 1) + (set.w > 0 ? ' · ' + fmtNum(set.w) + ' ' + S.unit : '')}
+        soundEnabled={S.sound !== false}
+        vibrateEnabled={S.vibrate !== false}
         onConfirmSet={reps => {
           const liveEntry = useStore.getState().S.active?.entries?.[entryIdx]
           if (!liveEntry) return
